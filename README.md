@@ -45,7 +45,16 @@ flowchart LR
 - **Una sala, un Durable Object.** Todos los que abren la misma sala se conectan a la misma instancia, que guarda el estado del lienzo en su SQLite y reparte cada cambio al resto. Como cada sala tiene un único dueño, dos personas editando a la vez no se pisan.
 - **Sin servidor Node.** Next.js se exporta como HTML, CSS y JS estáticos, y el mismo Worker los sirve. Solo las rutas `/api/*` ejecutan código, así que todo entra en el plan gratuito de Cloudflare.
 - **Matemática propia.** El motor 3D está hecho en SVG y el parser de fórmulas también es propio, sin three.js, WebGL ni mathjs. Como cada laboratorio es una figura más del lienzo, se sincroniza entre todos igual que un trazo.
-- **Acciones de la profe protegidas.** Crear, clausurar y ver la actividad de una sala requiere una clave que el Worker valida en cada pedido, comparando en tiempo constante.
+
+## Seguridad
+
+La pizarra es colaborativa y abierta: cualquiera con el link de una sala puede editarla. Por eso el servidor no confía en lo que manda el navegador y revisa todo antes de repartirlo y guardarlo.
+
+- **Validación en el servidor.** Cada cambio que llega por WebSocket pasa por un autorizador (`worker/validacion.ts`) antes de entrar a la sala: los laboratorios no aceptan valores fuera de rango (por ejemplo, la cantidad de rectángulos de una suma de Riemann) y ningún registro puede superar el tamaño máximo. Un participante no puede congelar los navegadores del resto ni romper el guardado de la sala desde la consola.
+- **Clave de profe con límite de intentos.** Las acciones de la profe requieren una clave que el Worker compara en tiempo constante; tras 5 intentos fallidos esa IP queda bloqueada 15 minutos.
+- **Salas en lista blanca.** Solo existen las salas que crea la profe, con nombres de 10 caracteres aleatorios criptográficos; cualquier otro nombre se rechaza sin escribir nada.
+- **Headers de seguridad.** Content-Security-Policy (por ahora en modo reporte), protección contra iframes de terceros y `nosniff`, definidos en `public/_headers`.
+- **Auditoría propia.** Modelo de amenazas con STRIDE, revisión contra OWASP Top 10:2025 y pruebas de abuso contra el entorno local.
 
 ## Correrlo en local
 
@@ -95,6 +104,10 @@ src/
   shapes/       esquemas de validación de cada laboratorio
 worker/         Worker de Cloudflare, Durable Object de sala e índice de salas
 ```
+
+## Licencia
+
+El código se publica para consulta y como portfolio. Todos los derechos reservados: ver [LICENSE](LICENSE).
 
 ---
 
