@@ -107,6 +107,7 @@ export function Pizarra({ sala }: { sala: string }) {
             instanciaEditor.user.updateUserPreferences({ colorScheme: 'light' })
             // Si se cerró la pestaña con el compás en la mano, quedó en la sala: se guarda al volver
             guardarCompas(instanciaEditor)
+
             // Trazos a mano sobre el canto de una regla o escuadra quedan rectos
             return registrarTrazoConRegla(instanciaEditor)
           }}

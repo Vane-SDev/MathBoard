@@ -51,10 +51,14 @@ export function recordarSala(sala: string): string[] {
   return lista
 }
 
-// "Juan Pérez" → "juan-perez-k7p2": el sufijo al azar hace que el link no se pueda adivinar.
+// "Juan Pérez" → "juan-perez-k7p2q9x4m1": 10 caracteres de azar criptográfico (≈ 51 bits).
+const ALFABETO_SALA = 'abcdefghijklmnopqrstuvwxyz0123456789'
+
 export function nombreDeSalaNueva(nombre: string): string {
-  const sufijo = Math.random().toString(36).slice(2, 6).padEnd(4, '0')
-  return normalizarSala(`${normalizarSala(nombre).slice(0, 35)}-${sufijo}`)
+  const bytes = crypto.getRandomValues(new Uint8Array(10))
+  const sufijo = Array.from(bytes, (b) => ALFABETO_SALA[b % ALFABETO_SALA.length]).join('')
+  // 29 + guion + 10 = 40, el máximo que acepta el Worker.
+  return normalizarSala(`${normalizarSala(nombre).slice(0, 29)}-${sufijo}`)
 }
 
 export function irASala(sala: string) {
