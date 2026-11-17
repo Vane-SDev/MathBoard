@@ -31,6 +31,10 @@ function baseApi(): string {
 async function pedir(ruta: string, method: 'GET' | 'POST', clave: string): Promise<Response> {
   const respuesta = await fetch(`${baseApi()}/api/salas${ruta}`, { method, headers: { Authorization: `Bearer ${clave}` } })
   if (respuesta.status === 401) throw new ClaveIncorrecta('Clave de profe incorrecta')
+  if (respuesta.status === 429) {
+    const minutos = Math.ceil(Number(respuesta.headers.get('Retry-After') ?? 900) / 60)
+    throw new Error(`Demasiados intentos con la clave. Esperá ${minutos} min.`)
+  }
   if (!respuesta.ok) throw new Error(`El servidor respondió ${respuesta.status}`)
   return respuesta
 }

@@ -9,6 +9,7 @@ import { createTLSchema, defaultBindingSchemas, defaultShapeSchemas, type TLReco
 import { DurableObject } from 'cloudflare:workers'
 import { LAB_SCHEMAS } from '../src/shapes/schemas'
 import { MOTIVO_SALA_CERRADA, type Actividad, type Visita } from '../src/lib/clausura'
+import { autorizarAsset, autorizarShape } from './validacion'
 
 // El servidor valida cada cambio con el mismo contrato que usan los ShapeUtil.
 const schema = createTLSchema({
@@ -164,6 +165,8 @@ export class SalaDurableObject extends DurableObject<Env> {
         storage: this.storage,
         // Cloudflare mantiene viva la conexión con el auto-pong; sin esto se cortarían sesiones quietas.
         clientTimeout: Infinity,
+        // H2: cada escritura de un cliente se revisa (rangos y tamaño) antes de entrar a la sala y a SQLite.
+        authorizeRecord: { shape: autorizarShape, asset: autorizarAsset },
         onSessionSnapshot: (sessionId, snapshot) => {
           const ws = this.sessionIdToWs.get(sessionId)
           const previo = ws && leerAdjunto(ws)
