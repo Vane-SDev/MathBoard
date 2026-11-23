@@ -64,7 +64,7 @@ const HERRAMIENTAS = [CompasTool]
 // Fondo de cuaderno, barra de marca en el TopPanel y guía del compás. AFUERA del componente por la misma razón.
 const COMPONENTES: TLComponents = { Background: FondoCuaderno, TopPanel: BarraSuperior, OnTheCanvas: GuiaCompas }
 // Rueda del mouse = zoom, como en Miro (Ctrl + rueda pasa a desplazar). AFUERA del componente por la misma razón.
-const OPCIONES: Partial<TldrawOptions> = { camera: { wheelBehavior: 'zoom' } }
+const OPCIONES:  Partial<TldrawOptions> = { camera: { wheelBehavior: 'zoom' }, maxShapesPerPage: 8000 }
 
 export function Pizarra({ sala }: { sala: string }) {
   // La sala vive en el Durable Object: es la única fuente de verdad (no hay persistenceKey).
