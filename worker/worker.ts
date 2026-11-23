@@ -1,8 +1,9 @@
 export { SalaDurableObject } from './SalaDurableObject'
 export { IndiceSalas } from './IndiceSalas'
+import { limpiarEtiqueta } from '../src/lib/clausura'
 
 const RUTA_SALA = /^\/api\/connect\/([a-z0-9-]{1,40})$/
-const RUTA_ACCION = /^\/api\/salas\/([a-z0-9-]{1,40})\/(abrir|clausurar|actividad)$/
+const RUTA_ACCION = /^\/api\/salas\/([a-z0-9-]{1,40})\/(abrir|clausurar|actividad|renombrar)$/
 
 // Bearer token: con next dev la web (puerto 3000) llama a wrangler dev (8787), por eso CORS abierto.
 const CORS = {
@@ -112,7 +113,16 @@ export default {
 
     if (verbo === 'actividad' && request.method === 'GET') return responder(await sala.actividad())
 
-    if (verbo !== 'actividad' && request.method === 'POST') {
+    // Renombrar = solo la etiqueta del índice. El cuerpo es texto plano (sin preflight extra de CORS).
+    if (verbo === 'renombrar' && request.method === 'POST') {
+      const crudo = await request.text()
+      if (crudo.length > 500) return responder({ error: 'Nombre demasiado largo' }, 413)
+      const etiqueta = limpiarEtiqueta(crudo)
+      await indice(env).renombrar(nombre, etiqueta)
+      return responder({ nombre, etiqueta })
+    }
+
+    if ((verbo === 'abrir' || verbo === 'clausurar') && request.method === 'POST') {
       const clausurada = verbo === 'clausurar'
       // Primero la sala (guarda su estado y, si clausura, corta a los conectados); después el índice.
       await (clausurada ? sala.clausurar() : sala.abrir())

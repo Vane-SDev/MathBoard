@@ -2,8 +2,8 @@
 
 import { useEffect, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
-import type { Actividad, InfoSala } from '@/lib/clausura'
-import { ClaveIncorrecta, cambiarEstado, claveGuardada, guardarClave, listarSalas, verActividad } from '@/lib/gestorSalas'
+import { MAX_ETIQUETA, type Actividad, type InfoSala } from '@/lib/clausura'
+import { ClaveIncorrecta, cambiarEstado, claveGuardada, guardarClave, listarSalas, renombrarSala, verActividad } from '@/lib/gestorSalas'
 import { irASala, nombreDeSalaNueva } from '@/lib/sala'
 
 const frenar = (e: { stopPropagation: () => void }) => e.stopPropagation()
@@ -37,6 +37,7 @@ export function GestorSalas({ salaActual, recientes, cerrar }: Props) {
   const [error, setError] = useState('')
   const [ocupada, setOcupada] = useState<string | null>(null)
   const [detalle, setDetalle] = useState<{ sala: string; datos: Actividad | null } | null>(null)
+  const [editando, setEditando] = useState<{ sala: string; texto: string } | null>(null)
 
   const fallar = (e: unknown) => {
     if (e instanceof ClaveIncorrecta) {
@@ -78,6 +79,8 @@ export function GestorSalas({ salaActual, recientes, cerrar }: Props) {
     setOcupada(nueva)
     try {
       await cambiarEstado(nueva, 'abrir', clave)
+      // El nombre tal cual lo escribió la profe (con tildes y mayúsculas) queda como etiqueta visible.
+      await renombrarSala(nueva, alumno, clave).catch(() => {})
       irASala(nueva)
     } catch (err) {
       fallar(err)
@@ -86,7 +89,7 @@ export function GestorSalas({ salaActual, recientes, cerrar }: Props) {
   }
 
   const alternar = async (s: InfoSala) => {
-    const aviso = `¿Clausurar "${s.nombre}"? Quien tenga el link va a ver el aviso de sala no disponible. Podés reabrirla después.`
+    const aviso = `¿Clausurar "${s.etiqueta || s.nombre}"? Quien tenga el link va a ver el aviso de sala no disponible. Podés reabrirla después.`
     if (!s.clausurada && !window.confirm(aviso)) return
     setOcupada(s.nombre)
     try {
@@ -94,6 +97,28 @@ export function GestorSalas({ salaActual, recientes, cerrar }: Props) {
       setSalas(await listarSalas(clave))
     } catch (e) {
       fallar(e)
+    } finally {
+      setOcupada(null)
+    }
+  }
+
+  const guardarEtiqueta = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!editando) return
+    const { sala, texto } = editando
+    setOcupada(sala)
+    try {
+      const etiqueta = await renombrarSala(sala, texto, clave)
+      setSalas((lista) => {
+        const base = lista ?? []
+        const existe = base.some((s) => s.nombre === sala)
+        return existe
+          ? base.map((s) => (s.nombre === sala ? { ...s, etiqueta } : s))
+          : [...base, { nombre: sala, etiqueta, creada: 0, ultimoUso: 0, clausurada: false }]
+      })
+      setEditando(null)
+    } catch (err) {
+      fallar(err)
     } finally {
       setOcupada(null)
     }
@@ -114,8 +139,11 @@ export function GestorSalas({ salaActual, recientes, cerrar }: Props) {
   const registradas = new Set((salas ?? []).map((s) => s.nombre))
   const filas: InfoSala[] = [
     ...(salas ?? []),
-    ...recientes.filter((r) => !registradas.has(r)).map((nombre) => ({ nombre, creada: 0, ultimoUso: 0, clausurada: false })),
-  ].filter((s) => s.nombre.includes(filtro.trim().toLowerCase()))
+    ...recientes.filter((r) => !registradas.has(r)).map((nombre) => ({ nombre, etiqueta: '', creada: 0, ultimoUso: 0, clausurada: false })),
+  ].filter((s) => {
+    const buscado = filtro.trim().toLowerCase()
+    return s.nombre.includes(buscado) || s.etiqueta.toLowerCase().includes(buscado)
+  })
 
   // Portal: el backdrop-blur de la barra encerraría a un `fixed` dentro de ella.
   return createPortal(
@@ -177,12 +205,40 @@ export function GestorSalas({ salaActual, recientes, cerrar }: Props) {
                 <li key={s.nombre} className="flex flex-col gap-1 rounded-lg px-2 py-1.5 hover:bg-zinc-800">
                   <div className="flex items-center gap-1.5">
                     <div className="flex min-w-0 flex-1 flex-col">
-                      <span className={`truncate text-xs font-medium ${s.clausurada ? 'text-zinc-500 line-through' : 'text-white'}`}>
-                        {s.nombre}
-                        {s.nombre === salaActual && <span className="ml-1 text-fuchsia-300">(actual)</span>}
-                      </span>
+                      {editando?.sala === s.nombre ? (
+                        <form onSubmit={guardarEtiqueta} className="flex items-center gap-1">
+                          <input
+                            autoFocus
+                            value={editando.texto}
+                            maxLength={MAX_ETIQUETA}
+                            onChange={(e) => setEditando({ sala: s.nombre, texto: e.target.value })}
+                            onKeyDown={(e) => {
+                              e.stopPropagation()
+                              if (e.key === 'Escape') setEditando(null)
+                            }}
+                            placeholder="Nombre visible (vacío = el técnico)"
+                            className={`${campo} min-w-0 flex-1`}
+                          />
+                          <button type="submit" disabled={ocupada !== null} className={chipNormal} title="Guardar nombre">
+                            {ocupada === s.nombre ? '…' : '✔'}
+                          </button>
+                        </form>
+                      ) : (
+                        <span className={`truncate text-xs font-medium ${s.clausurada ? 'text-zinc-500 line-through' : 'text-white'}`}>
+                          {s.etiqueta || s.nombre}
+                          {s.nombre === salaActual && <span className="ml-1 text-fuchsia-300">(actual)</span>}
+                        </span>
+                      )}
+                      {s.etiqueta && <span className="truncate text-[11px] text-zinc-500">{s.nombre}</span>}
                       <span className="text-[11px] text-zinc-400">Último uso: {fecha(s.ultimoUso)}</span>
                     </div>
+                    <button
+                      onClick={() => setEditando(editando?.sala === s.nombre ? null : { sala: s.nombre, texto: s.etiqueta || '' })}
+                      className={chipNormal}
+                      title="Renombrar (el link no cambia)"
+                    >
+                      ✏️
+                    </button>
                     <button onClick={() => mostrarActividad(s.nombre)} className={chipNormal} title="Quién entró y cuánto se quedó">
                       👁️
                     </button>

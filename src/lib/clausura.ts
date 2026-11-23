@@ -5,8 +5,10 @@
 export const MOTIVO_SALA_CERRADA = 'SALA_NO_DISPONIBLE'
 
 // Una fila del índice de salas. Fechas en milisegundos (Date.now()); 0 = sin datos.
+// nombre = id técnico (URL y Durable Object, nunca cambia); etiqueta = nombre visible que pone la profe ('' = sin etiqueta).
 export type InfoSala = {
   nombre: string
+  etiqueta: string
   creada: number
   ultimoUso: number
   clausurada: boolean
@@ -16,3 +18,14 @@ export type InfoSala = {
 export type Visita = { nombre: string; entrada: number; salida: number | null }
 
 export type Actividad = { enLinea: string[]; visitas: Visita[] }
+
+// Etiqueta visible de una sala: se recorta, se quitan caracteres de control y se limita el largo.
+export const MAX_ETIQUETA = 60
+
+export function limpiarEtiqueta(texto: string): string {
+  return texto
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_ETIQUETA)
+}

@@ -28,8 +28,12 @@ function baseApi(): string {
   return (process.env.NEXT_PUBLIC_SYNC_URL ?? '').replace(/^ws/, 'http')
 }
 
-async function pedir(ruta: string, method: 'GET' | 'POST', clave: string): Promise<Response> {
-  const respuesta = await fetch(`${baseApi()}/api/salas${ruta}`, { method, headers: { Authorization: `Bearer ${clave}` } })
+async function pedir(ruta: string, method: 'GET' | 'POST', clave: string, cuerpo?: string): Promise<Response> {
+  const respuesta = await fetch(`${baseApi()}/api/salas${ruta}`, {
+    method,
+    headers: { Authorization: `Bearer ${clave}` },
+    body: cuerpo,
+  })
   if (respuesta.status === 401) throw new ClaveIncorrecta('Clave de profe incorrecta')
   if (respuesta.status === 429) {
     const minutos = Math.ceil(Number(respuesta.headers.get('Retry-After') ?? 900) / 60)
@@ -46,6 +50,12 @@ export async function listarSalas(clave: string): Promise<InfoSala[]> {
 // abrir = crear (o reabrir) la sala; clausurar = cerrarla para siempre (se puede reabrir).
 export async function cambiarEstado(sala: string, accion: 'abrir' | 'clausurar', clave: string): Promise<void> {
   await pedir(`/${sala}/${accion}`, 'POST', clave)
+}
+
+// Cambia el nombre visible de la sala ('' = volver al nombre técnico). El link no cambia.
+export async function renombrarSala(sala: string, etiqueta: string, clave: string): Promise<string> {
+  const respuesta = await pedir(`/${sala}/renombrar`, 'POST', clave, etiqueta)
+  return ((await respuesta.json()) as { etiqueta: string }).etiqueta
 }
 
 export async function verActividad(sala: string, clave: string): Promise<Actividad> {
