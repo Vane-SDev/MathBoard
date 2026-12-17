@@ -24,3 +24,8 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Botón del color blanco en el panel de estilos: un borde gris para que se vea sobre el panel claro */
+.tlui-style-panel [data-testid="style.color.white"] {
+  filter: drop-shadow(0 0 0.5px #52525b) drop-shadow(0 0 0.5px #52525b);
+}

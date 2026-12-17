@@ -10,6 +10,7 @@ import {
 import type { Metodo } from '../lib/plot'
 import type { Orden } from '../lib/surface3d'
 import type { SistemaCoordenadas } from '../lib/coordenadas'
+import type { ModoAngulo } from '../lib/parser'
 import { anchoRegla, ALTO_REGLA, PX_POR_CM, medidasEscuadra, medidasTransportador, type AngulosEscuadra } from '../lib/geometria'
 
 // ── binomio-cuadrado ──
@@ -674,6 +675,48 @@ export const compasProps: RecordProps<TLShape<'compas'>> = {
 /** Primera abertura: 3 cm */
 export const compasDefaults: CompasProps = { r: 3 * PX_POR_CM, angulo: 0, fase: 'enMano', inicio: 0, barrido: 0 }
 
+// ── calculadora ──
+/** Tope del historial; el servidor rechaza listas más largas (worker/validacion.ts) */
+export const HISTORIAL_CALCULADORA = 8
+
+/** Una cuenta ya hecha: el valor se guarda para usarlo como ans; el exacto se recalcula al mostrarla */
+export type EntradaCalculadora = { expr: string; modo: ModoAngulo; valor: number }
+
+/** cuentas: calculadora común · raices: raíces reales de un polinomio en x */
+export type HerramientaCalculadora = 'cuentas' | 'raices'
+
+export type CalculadoraProps = {
+  w: number
+  h: number
+  herramienta: HerramientaCalculadora
+  polinomio: string
+  expr: string
+  modo: ModoAngulo
+  historial: EntradaCalculadora[] // la más nueva primero
+}
+
+const modoAngulo = T.literalEnum('grados', 'radianes')
+
+export const calculadoraProps: RecordProps<TLShape<'calculadora'>> = {
+  w: T.number,
+  h: T.number,
+  herramienta: T.literalEnum('cuentas', 'raices'),
+  polinomio: T.string,
+  expr: T.string,
+  modo: modoAngulo,
+  historial: T.arrayOf(T.object({ expr: T.string, modo: modoAngulo, valor: T.number })),
+}
+
+export const calculadoraDefaults: CalculadoraProps = {
+  w: 380,
+  h: 700,
+  herramienta: 'cuentas',
+  polinomio: 'x^2 − 5x + 6',
+  expr: '',
+  modo: 'grados',
+  historial: [],
+}
+
 declare module 'tldraw' {
   export interface TLGlobalShapePropsMap {
     'binomio-cuadrado': BinomioProps
@@ -693,6 +736,7 @@ declare module 'tldraw' {
     transportador: TransportadorProps
     escuadra: EscuadraProps
     compas: CompasProps
+    calculadora: CalculadoraProps
   }
 }
 
@@ -714,4 +758,5 @@ export const LAB_SCHEMAS = {
   transportador: { props: transportadorProps },
   escuadra: { props: escuadraProps },
   compas: { props: compasProps },
+  calculadora: { props: calculadoraProps },
 } as const

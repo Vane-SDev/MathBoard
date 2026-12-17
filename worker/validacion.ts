@@ -30,6 +30,13 @@ const RANGOS: Readonly<Record<string, Readonly<Record<string, Rango>>>> = {
 const LARGOS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
   'graficador-libre': { exprF: 200, exprG: 200 },
   'graficador-3d': { exprZ: 200 },
+  calculadora: { expr: 200, polinomio: 200 },
+}
+
+// tipo de shape -> prop (lista de { expr }) -> [máximo de elementos, largo máximo de cada expr].
+const LISTAS: Readonly<Record<string, Readonly<Record<string, readonly [maxItems: number, maxExpr: number]>>>> = {
+  // HISTORIAL_CALCULADORA = 8 en schemas.ts; la forma de cada elemento ya la revisa T.object.
+  calculadora: { historial: [8, 200] },
 }
 
 // Devuelve qué está mal, o null si todo bien. Un prop que no cambió respecto de prev no se revisa:
@@ -44,6 +51,15 @@ function problema(tipo: string, props: object, previos: object | null): string |
     const valor: unknown = Reflect.get(props, clave)
     if (previos && Reflect.get(previos, clave) === valor) continue
     if (typeof valor !== 'string' || valor.length > max) return `${tipo}.${clave} demasiado largo`
+  }
+  for (const [clave, [maxItems, maxExpr]] of Object.entries(LISTAS[tipo] ?? {})) {
+    const valor: unknown = Reflect.get(props, clave)
+    if (previos && Reflect.get(previos, clave) === valor) continue
+    if (!Array.isArray(valor) || valor.length > maxItems) return `${tipo}.${clave} demasiado larga`
+    for (const item of valor) {
+      const expr: unknown = typeof item === 'object' && item !== null ? Reflect.get(item, 'expr') : undefined
+      if (typeof expr !== 'string' || expr.length > maxExpr) return `${tipo}.${clave} con una cuenta demasiado larga`
+    }
   }
   return null
 }
