@@ -2,21 +2,23 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CenteredTopPanelContainer, useEditor, useValue } from 'tldraw'
+import { CenteredTopPanelContainer, PORTRAIT_BREAKPOINT, useBreakpoint, useEditor, useValue } from 'tldraw'
+import type { ReactNode } from 'react'
 import { BarraClase } from '@/components/BarraClase'
 import { VisorPdfModal } from '@/components/VisorPdfModal'
 import { detectarProfe } from '@/lib/rol'
 import type { LAB_SCHEMAS } from '@/shapes/schemas'
 
-type Categoria = 'Geometría' | 'Álgebra y Geometría' | 'Cálculo I' | 'Cálculo II' | 'Graficador'
+type Categoria = 'Herramientas' | 'Geometría' | 'Álgebra y Geometría' | 'Cálculo I' | 'Cálculo II' | 'Graficador'
 
 // Solo nuestros shapes: con todos los de tldraw la unión pasa de 25 tipos y TS deja de aceptar createShape({ type })
 type Laboratorio = { categoria: Categoria; label: string; tipo: keyof typeof LAB_SCHEMAS; w: number; h: number }
 
-const CATEGORIAS: Categoria[] = ['Geometría', 'Álgebra y Geometría', 'Cálculo I', 'Cálculo II', 'Graficador']
+const CATEGORIAS: Categoria[] = ['Herramientas', 'Geometría', 'Álgebra y Geometría', 'Cálculo I', 'Cálculo II', 'Graficador']
 
 // w/h: tamaño usado para centrar el bloque en el viewport
 const LABORATORIOS: Laboratorio[] = [
+  { categoria: 'Herramientas', label: 'Calculadora científica', tipo: 'calculadora', w: 380, h: 700 },
   { categoria: 'Geometría', label: 'Regla', tipo: 'regla', w: 1008, h: 120 },
   { categoria: 'Geometría', label: 'Transportador', tipo: 'transportador', w: 480, h: 276 },
   { categoria: 'Geometría', label: 'Escuadra', tipo: 'escuadra', w: 576, h: 576 },
@@ -40,6 +42,13 @@ type Abierto = 'labs' | 'clase' | null
 const frenar = (e: { stopPropagation: () => void }) => e.stopPropagation()
 
 const chip = 'text-xs whitespace-nowrap font-medium px-3 py-1 rounded-full border transition-colors cursor-pointer'
+
+// En el celular no entra al lado del menú de páginas: baja a una segunda fila con todo el ancho.
+function Contenedor({ children }: { children: ReactNode }) {
+  const enCelular = useBreakpoint() < PORTRAIT_BREAKPOINT.TABLET_SM
+  if (enCelular) return <div className="absolute top-11 inset-x-2 flex justify-center pointer-events-none">{children}</div>
+  return <CenteredTopPanelContainer maxWidth={800}>{children}</CenteredTopPanelContainer>
+}
 
 // Barra de marca en el TopPanel de tldraw: se centra sola entre el menú y el panel de estilos.
 export function BarraSuperior() {
@@ -79,7 +88,7 @@ export function BarraSuperior() {
   }
 
   return (
-    <CenteredTopPanelContainer maxWidth={800}>
+    <Contenedor>
       <div
         ref={raiz}
         style={{ pointerEvents: 'all' }}
@@ -153,6 +162,6 @@ export function BarraSuperior() {
       </div>
       {/* En el body: dentro de la barra (backdrop-blur) un fixed quedaría atrapado en la barra */}
       {esProfe && createPortal(<VisorPdfModal abierto={conPdf} alCerrar={() => setConPdf(false)} />, document.body)}
-    </CenteredTopPanelContainer>
+    </Contenedor>
   )
 }

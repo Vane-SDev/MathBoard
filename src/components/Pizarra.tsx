@@ -21,11 +21,13 @@ import { ReglaShapeUtil } from '@/components/ReglaShape'
 import { TransportadorShapeUtil } from '@/components/TransportadorShape'
 import { EscuadraShapeUtil } from '@/components/EscuadraShape'
 import { CompasShapeUtil } from '@/components/CompasShape'
+import { CalculadoraShapeUtil } from '@/components/CalculadoraShape'
 import { CompasTool, GuiaCompas, guardarCompas } from '@/components/CompasTool'
 import { assetsEnLinea } from '@/lib/assetsEnLinea'
 import { registrarTrazoConRegla } from '@/lib/trazos'
 import { urlDeSincronizacion } from '@/lib/sala'
 import { BarraSuperior } from '@/components/BarraSuperior'
+import { PanelEstilos } from '@/components/PanelEstilos'
 import { ContextoClase } from '@/components/ContextoClase'
 import { FondoCuaderno } from '@/components/FondoCuaderno'
 import { PantallaClausurada } from '@/components/PantallaClausurada'
@@ -50,6 +52,7 @@ const misBloquesMatematicos = [
   TransportadorShapeUtil,
   EscuadraShapeUtil,
   CompasShapeUtil,
+  CalculadoraShapeUtil,
 ]
 
 // useSync necesita todos los utils (los de tldraw + los nuestros) para armar el schema de la sala.
@@ -62,7 +65,12 @@ const SIN_VIDEOS: string[] = []
 const HERRAMIENTAS = [CompasTool]
 
 // Fondo de cuaderno, barra de marca en el TopPanel y guía del compás. AFUERA del componente por la misma razón.
-const COMPONENTES: TLComponents = { Background: FondoCuaderno, TopPanel: BarraSuperior, OnTheCanvas: GuiaCompas }
+const COMPONENTES: TLComponents = {
+  Background: FondoCuaderno,
+  TopPanel: BarraSuperior,
+  OnTheCanvas: GuiaCompas,
+  StylePanel: PanelEstilos,
+}
 // Rueda del mouse = zoom, como en Miro (Ctrl + rueda pasa a desplazar). AFUERA del componente por la misma razón.
 const OPCIONES:  Partial<TldrawOptions> = { camera: { wheelBehavior: 'zoom' }, maxShapesPerPage: 8000 }
 
